@@ -13,7 +13,7 @@ $role = $user['role'];
 $userId = (int)$user['user_id'];
 
 $statusFilter = trim($_GET['status'] ?? '');
-$allowedStatuses = ['open', 'in_review', 'resolved', 'rejected'];
+$allowedStatuses = ['open', 'in_review', 'investigating', 'resolved', 'rejected'];
 
 try {
     if ($role === 'admin') {
@@ -21,21 +21,24 @@ try {
             SELECT 
                 d.dispute_id,
                 d.rentals_id,
-                d.user_id AS reporter_id,
+                d.reported_by,
+                d.reported_by AS reporter_id,
                 u.name AS reporter_name,
                 u.email AS reporter_email,
                 d.reason,
                 d.description,
-                d.evidence_image,
+                d.evidence,
+                d.evidence AS evidence_image,
                 d.dispute_status,
-                d.admin_notes,
-                d.resolved_at,
+                d.resolution,
+                d.resolution AS admin_notes,
                 d.create_at,
+                d.updated_at,
                 r.start_date,
                 r.end_date,
                 r.rental_status
             FROM disputes d
-            INNER JOIN users u ON u.user_id = d.user_id
+            INNER JOIN users u ON u.user_id = d.reported_by
             INNER JOIN rentals r ON r.rentals_id = d.rentals_id
         ";
         $params = [];
@@ -56,20 +59,23 @@ try {
             SELECT DISTINCT
                 d.dispute_id,
                 d.rentals_id,
-                d.user_id AS reporter_id,
+                d.reported_by,
+                d.reported_by AS reporter_id,
                 u.name AS reporter_name,
                 d.reason,
                 d.description,
-                d.evidence_image,
+                d.evidence,
+                d.evidence AS evidence_image,
                 d.dispute_status,
-                d.admin_notes,
-                d.resolved_at,
+                d.resolution,
+                d.resolution AS admin_notes,
                 d.create_at,
+                d.updated_at,
                 r.start_date,
                 r.end_date,
                 r.rental_status
             FROM disputes d
-            INNER JOIN users u ON u.user_id = d.user_id
+            INNER JOIN users u ON u.user_id = d.reported_by
             INNER JOIN rentals r ON r.rentals_id = d.rentals_id
             INNER JOIN order_details od ON od.rentals_id = r.rentals_id
             INNER JOIN products p ON p.product_id = od.product_id
@@ -84,22 +90,25 @@ try {
             SELECT 
                 d.dispute_id,
                 d.rentals_id,
-                d.user_id AS reporter_id,
+                d.reported_by,
+                d.reported_by AS reporter_id,
                 u.name AS reporter_name,
                 d.reason,
                 d.description,
-                d.evidence_image,
+                d.evidence,
+                d.evidence AS evidence_image,
                 d.dispute_status,
-                d.admin_notes,
-                d.resolved_at,
+                d.resolution,
+                d.resolution AS admin_notes,
                 d.create_at,
+                d.updated_at,
                 r.start_date,
                 r.end_date,
                 r.rental_status
             FROM disputes d
-            INNER JOIN users u ON u.user_id = d.user_id
+            INNER JOIN users u ON u.user_id = d.reported_by
             INNER JOIN rentals r ON r.rentals_id = d.rentals_id
-            WHERE r.renter_id = :renter_id OR d.user_id = :user_id
+            WHERE r.renter_id = :renter_id OR d.reported_by = :user_id
             ORDER BY d.create_at DESC
         ");
         $stmt->execute([
@@ -113,5 +122,5 @@ try {
 
 } catch (PDOException $e) {
     error_log($e->getMessage());
-    rentalResponse(false, 'Gagal mengambil data sengketa.', null, 500);
+    rentalResponse(false, 'Gagal mengambil data sengketa: ' . $e->getMessage(), null, 500);
 }
