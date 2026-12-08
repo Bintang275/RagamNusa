@@ -10,7 +10,7 @@ try {
             p.product_id, p.owner_id, p.category_id, p.name, p.description,
             p.product_images, p.price_per_day, p.deposit, p.stock,
             p.condition_status, p.location, p.status, p.create_at, p.update_at,
-            c.name AS category_name
+            c.category_name AS category_name
          FROM products p
          LEFT JOIN categories c ON c.category_id = p.category_id
          WHERE p.status = 'active'
